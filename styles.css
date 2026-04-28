@@ -1,0 +1,258 @@
+/* Practice page: tablet-friendly, centered writing grid, toast */
+:root {
+  --cell: 2cm;
+  --gap: 0.45cm;
+  --border-normal: 2px solid #1e5bb8;
+  --border-outside: 4px solid #c62828;
+  --safe-bottom: max(0.5rem, env(safe-area-inset-bottom, 0));
+  --safe-top: max(0.5rem, env(safe-area-inset-top, 0));
+  --text: #1a1a2e;
+  --surface: #f4f7fb;
+  --toolbar-bg: #e3ecf6;
+  --btn-bg: #2d6cdf;
+  --btn-bg-active: #1e56b0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  min-height: 100vh;
+  color: var(--text);
+  background: #fff;
+  user-select: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem 0.6rem;
+  padding: 0.28rem 0.5rem;
+  padding-top: calc(0.2rem + var(--safe-top));
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid #c5d4e8;
+  flex-shrink: 0;
+}
+
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.toolbar__btn {
+  min-height: 32px;
+  min-width: 3.75rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--btn-bg);
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  box-shadow: 0 1px 0 #134a8c;
+  transition: transform 0.1s ease, background 0.1s ease, box-shadow 0.1s ease;
+}
+
+.toolbar__btn:hover:not(:disabled) {
+  background: #3a7aef;
+}
+
+.toolbar__btn:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--btn-bg-active);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toolbar__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.toolbar__btn:focus-visible {
+  outline: 3px solid #0d3d82;
+  outline-offset: 2px;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  padding: 0.5rem 0.5rem 0;
+  padding-bottom: calc(3.5rem + var(--safe-bottom));
+  touch-action: none;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.grid-outer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* Style 1: columns/rows and gap set in JS; fills width/height of grid-outer */
+.grid {
+  --cell: 2cm;
+  --gap: 0.45cm;
+  display: grid;
+  grid-auto-rows: var(--cell);
+  gap: var(--gap);
+  width: max-content;
+  min-width: var(--cell);
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* Style 2: one combined “table” — 1px gaps = grid lines, centered, white around via main padding */
+.grid.grid--style2 {
+  min-width: 0;
+  max-width: none;
+  gap: 1px;
+  background: #1e5bb8;
+  border: 2px solid #1e5bb8;
+  box-sizing: border-box;
+  border-radius: 2px;
+  grid-auto-rows: var(--cell);
+}
+
+.grid.grid--style2 .practice-cell {
+  border: none;
+  border-radius: 0;
+}
+
+/* Style 2: violation uses inset (cells have no separate blue border) */
+.grid.grid--style2 .practice-cell.has-violation {
+  border: none;
+  box-shadow: inset 0 0 0 3px #c62828;
+}
+
+.grid.grid--style2 .practice-cell.has-violation.is-outside {
+  animation: style2-blink 0.55s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid.grid--style2 .practice-cell.has-violation.is-outside {
+    animation: none;
+  }
+}
+
+@keyframes style2-blink {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 3px #c62828, 0 0 0 0 rgba(198, 40, 40, 0.2);
+  }
+  50% {
+    box-shadow: inset 0 0 0 3px #e53935, 0 0 0 2px rgba(229, 57, 53, 0.2);
+  }
+}
+
+.practice-cell {
+  width: var(--cell);
+  min-width: 0;
+  height: var(--cell);
+  min-height: 0;
+  position: relative;
+  border: var(--border-normal);
+  border-radius: 2px;
+  background: #fff;
+  transition: border-color 0.1s ease, border-width 0.1s ease;
+}
+
+/* After writing outside: stays red until Clear, Bigger, or Smaller */
+.practice-cell.has-violation {
+  border: 4px solid #c62828;
+}
+
+/* Blinks only while the pointer is outside the box */
+.practice-cell.has-violation.is-outside {
+  animation: border-blink 0.55s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-cell.has-violation.is-outside {
+    animation: none;
+  }
+}
+
+@keyframes border-blink {
+  0%,
+  100% {
+    border-color: #c62828;
+    box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.4);
+  }
+  50% {
+    border-color: #e53935;
+    box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.25);
+  }
+}
+
+.practice-cell canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  border-radius: 0;
+  cursor: crosshair;
+}
+
+/* Non-blocking toast: bottom edge, does not capture touches */
+.status-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(0.75rem + var(--safe-bottom));
+  transform: translateX(-50%) translateY(120%);
+  max-width: min(90vw, 24rem);
+  padding: 0.55rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: center;
+  color: #0d1b2a;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #b0c4de;
+  border-radius: 999px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.status-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-toast {
+    transition: none;
+  }
+  .status-toast.is-visible {
+    transform: translateX(-50%) translateY(0);
+  }
+}
