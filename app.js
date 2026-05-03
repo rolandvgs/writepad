@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STEPS_CM = [1, 1.5, 2, 2.5, 3];
+  const STEPS_CM = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
   const DEFAULT_INDEX = 2;
 
   const grid = document.getElementById("grid");
@@ -12,6 +12,8 @@
   const btnSmaller = document.getElementById("btn-smaller");
   const btnSwitch = document.getElementById("btn-switch");
   const appStatus = document.getElementById("app-status");
+  const HAS_POINTER_EVENTS = "PointerEvent" in window;
+  const HAS_RESIZE_OBSERVER = "ResizeObserver" in window;
 
   let sizeIndex = DEFAULT_INDEX;
   /** 1 = separate squares with --gap, cols×rows to fill the area; 2 = one combined table (1px gaps) */
@@ -103,83 +105,78 @@
   }
 
   function unbindCanvas(canvas) {
-    canvas.removeEventListener("pointerdown", handlePointerDown);
-    canvas.removeEventListener("pointermove", handlePointerMove);
-    canvas.removeEventListener("pointerup", endDraw);
-    canvas.removeEventListener("pointercancel", endDraw);
+    if (HAS_POINTER_EVENTS) {
+      canvas.removeEventListener("pointerdown", handlePointerDown);
+      canvas.removeEventListener("pointermove", handlePointerMove);
+      canvas.removeEventListener("pointerup", endDraw);
+      canvas.removeEventListener("pointercancel", endDraw);
+      return;
+    }
+    canvas.removeEventListener("mousedown", handleMouseDown);
+    canvas.removeEventListener("touchstart", handleTouchStart);
   }
 
   function bindCanvas(canvas) {
-    canvas.addEventListener("pointerdown", handlePointerDown);
-    canvas.addEventListener("pointermove", handlePointerMove);
-    canvas.addEventListener("pointerup", endDraw);
-    canvas.addEventListener("pointercancel", endDraw);
+    if (HAS_POINTER_EVENTS) {
+      canvas.addEventListener("pointerdown", handlePointerDown);
+      canvas.addEventListener("pointermove", handlePointerMove);
+      canvas.addEventListener("pointerup", endDraw);
+      canvas.addEventListener("pointercancel", endDraw);
+      return;
+    }
+    canvas.addEventListener("mousedown", handleMouseDown);
+    canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
   }
 
-  function lineSettings(ctx) {
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "#1a1a1a";
-  }
-
-  function handlePointerDown(e) {
-    if (e.button !== 0) return;
-    const el = e.target;
-    if (el.nodeName !== "CANVAS") return;
-    e.preventDefault();
-    const cell = el.closest(".practice-cell");
-    if (!cell) return;
+  function beginStroke(el, cell, pointerId, clientX, clientY, shouldCapture) {
+    if (!el || !cell) return;
     isDrawing = true;
     drawCanvas = el;
     drawCell = cell;
-    activePointerId = e.pointerId;
-    const p = eventToLocal(el, e.clientX, e.clientY);
+    activePointerId = pointerId;
+    const p = eventToLocal(el, clientX, clientY);
     lastX = p.w ? Math.max(0, Math.min(p.w, p.x)) : 0;
     lastY = p.h ? Math.max(0, Math.min(p.h, p.y)) : 0;
-    if (e.pointerId != null) {
+    if (shouldCapture && pointerId != null) {
       try {
-        el.setPointerCapture(e.pointerId);
+        el.setPointerCapture(pointerId);
       } catch (_) {
         /* ignore */
       }
     }
-    if (p.w) {
-      const oob = p.x < 0 || p.x > p.w || p.y < 0 || p.y > p.h;
-      if (oob) {
-        cell.classList.add("has-violation", "is-outside");
-      } else {
-        cell.classList.remove("is-outside");
-        const dctx = el.getContext("2d");
-        lineSettings(dctx);
-        dctx.fillStyle = dctx.strokeStyle;
-        dctx.save();
-        dctx.beginPath();
-        dctx.rect(0, 0, p.w, p.h);
-        dctx.clip();
-        dctx.beginPath();
-        dctx.arc(lastX, lastY, 0.5, 0, Math.PI * 2);
-        dctx.fill();
-        dctx.restore();
-      }
+    if (!p.w) return;
+    const oob = p.x < 0 || p.x > p.w || p.y < 0 || p.y > p.h;
+    if (oob) {
+      cell.classList.add("has-violation", "is-outside");
+      return;
     }
+    cell.classList.remove("is-outside");
+    const dctx = el.getContext("2d");
+    lineSettings(dctx);
+    dctx.fillStyle = dctx.strokeStyle;
+    dctx.save();
+    dctx.beginPath();
+    dctx.rect(0, 0, p.w, p.h);
+    dctx.clip();
+    dctx.beginPath();
+    dctx.arc(lastX, lastY, 0.5, 0, Math.PI * 2);
+    dctx.fill();
+    dctx.restore();
   }
 
-  function handlePointerMove(e) {
+  function continueStroke(pointerId, clientX, clientY) {
     if (!isDrawing || !drawCanvas) return;
-    if (e.pointerId !== activePointerId) return;
-    if (e.buttons === 0) return;
-    e.preventDefault();
+    if (pointerId !== activePointerId) return;
     const c = drawCanvas;
     const cell = drawCell;
-    const p = eventToLocal(c, e.clientX, e.clientY);
+    const p = eventToLocal(c, clientX, clientY);
     if (!p.w) return;
     if (p.x < 0 || p.x > p.w || p.y < 0 || p.y > p.h) {
       if (cell) {
         cell.classList.add("has-violation", "is-outside");
       }
-    } else {
-      if (cell) cell.classList.remove("is-outside");
+    } else if (cell) {
+      cell.classList.remove("is-outside");
     }
     const nx = Math.max(0, Math.min(p.w, p.x));
     const ny = Math.max(0, Math.min(p.h, p.y));
@@ -198,6 +195,92 @@
     ctx.restore();
     lastX = nx;
     lastY = ny;
+  }
+
+  function lineSettings(ctx) {
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#1a1a1a";
+  }
+
+  function handlePointerDown(e) {
+    if (e.button !== 0) return;
+    const el = e.target;
+    if (el.nodeName !== "CANVAS") return;
+    e.preventDefault();
+    const cell = el.closest(".practice-cell");
+    if (!cell) return;
+    beginStroke(el, cell, e.pointerId, e.clientX, e.clientY, true);
+  }
+
+  function handlePointerMove(e) {
+    if (!isDrawing || !drawCanvas) return;
+    if (e.pointerId !== activePointerId) return;
+    if (e.buttons === 0) return;
+    e.preventDefault();
+    continueStroke(e.pointerId, e.clientX, e.clientY);
+  }
+
+  function handleMouseDown(e) {
+    if (e.button !== 0) return;
+    const el = e.target;
+    if (!el || el.nodeName !== "CANVAS") return;
+    const cell = el.closest(".practice-cell");
+    if (!cell) return;
+    e.preventDefault();
+    beginStroke(el, cell, "mouse", e.clientX, e.clientY, false);
+  }
+
+  function handleMouseMove(e) {
+    if (!isDrawing || activePointerId !== "mouse") return;
+    if (e.buttons === 0) {
+      endDraw();
+      return;
+    }
+    e.preventDefault();
+    continueStroke("mouse", e.clientX, e.clientY);
+  }
+
+  function handleMouseUp() {
+    if (activePointerId === "mouse") {
+      endDraw();
+    }
+  }
+
+  function findTouchById(list, id) {
+    if (!list || id == null) return null;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].identifier === id) return list[i];
+    }
+    return null;
+  }
+
+  function handleTouchStart(e) {
+    const el = e.target;
+    if (!el || el.nodeName !== "CANVAS") return;
+    if (isDrawing || !e.changedTouches || e.changedTouches.length === 0) return;
+    const touch = e.changedTouches[0];
+    const cell = el.closest(".practice-cell");
+    if (!cell) return;
+    e.preventDefault();
+    beginStroke(el, cell, touch.identifier, touch.clientX, touch.clientY, false);
+  }
+
+  function handleTouchMove(e) {
+    if (!isDrawing || activePointerId == null) return;
+    const touch = findTouchById(e.touches, activePointerId);
+    if (!touch) return;
+    e.preventDefault();
+    continueStroke(activePointerId, touch.clientX, touch.clientY);
+  }
+
+  function handleTouchEnd(e) {
+    if (!isDrawing || activePointerId == null) return;
+    const ended = findTouchById(e.changedTouches, activePointerId);
+    if (!ended) return;
+    e.preventDefault();
+    endDraw();
   }
 
   function endDraw(e) {
@@ -462,7 +545,15 @@
     });
   }
 
-  if (main) {
+  if (!HAS_POINTER_EVENTS) {
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd, { passive: false });
+    window.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+  }
+
+  if (main && HAS_RESIZE_OBSERVER) {
     new ResizeObserver(onResize).observe(main);
   }
   window.addEventListener("resize", onResize);

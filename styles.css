@@ -4,14 +4,21 @@
   --gap: 0.45cm;
   --border-normal: 2px solid #1e5bb8;
   --border-outside: 4px solid #c62828;
-  --safe-bottom: max(0.5rem, env(safe-area-inset-bottom, 0));
-  --safe-top: max(0.5rem, env(safe-area-inset-top, 0));
+  --safe-bottom: 0.5rem;
+  --safe-top: 0.5rem;
   --text: #1a1a2e;
   --surface: #f4f7fb;
   --toolbar-bg: #e3ecf6;
   --btn-bg: #2d6cdf;
   --btn-bg-active: #1e56b0;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --safe-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    --safe-top: max(0.5rem, env(safe-area-inset-top));
+  }
 }
 
 *,
@@ -30,8 +37,8 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text);
   background: #fff;
   user-select: none;
