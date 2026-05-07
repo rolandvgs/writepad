@@ -1,0 +1,11 @@
+node_modules/
+
+# Capacitor and Android build outputs
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

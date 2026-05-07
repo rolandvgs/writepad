@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Writing practice</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="toolbar" role="navigation" aria-label="Main actions">
+      <div class="toolbar__actions">
+        <button type="button" class="toolbar__btn" id="btn-clear" aria-label="Clear all writing">
+          Clear
+        </button>
+        <button type="button" class="toolbar__btn" id="btn-larger" aria-label="Make boxes bigger">+ Bigger</button>
+        <button type="button" class="toolbar__btn" id="btn-smaller" aria-label="Make boxes smaller">− Smaller</button>
+        <button type="button" class="toolbar__btn" id="btn-switch" aria-label="Switch between layout styles">Switch</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="grid-outer">
+        <div class="grid" id="grid" aria-label="Writing squares"></div>
+      </div>
+    </main>
+
+    <div
+      id="app-status"
+      class="status-toast"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

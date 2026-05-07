@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Writepad</string>
+    <string name="title_activity_main">Writepad</string>
+    <string name="package_name">com.writepad.app</string>
+    <string name="custom_url_scheme">com.writepad.app</string>
+</resources>
